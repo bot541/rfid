@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard · Campus Register</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:ital,wght@0,600;0,700;1,600&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="dashboard">
+
+        <!-- Chalkboard sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>🎓 Campus Register</h2>
+                <p id="userName">Teacher</p>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">Your classes</div>
+                <div id="assignmentsSidebar" style="padding:0 20px 10px;">
+                    <p style="color:var(--chalk-3);font-size:13px;">Loading…</p>
+                </div>
+
+                <div class="nav-sep"></div>
+
+                <div class="nav-section-label">Navigation</div>
+                <a href="/teacher-dashboard.html" class="nav-item active">
+                    🏠 Dashboard
+                </a>
+                <a href="/analytics.html" class="nav-item nav-item-analytics">
+                    📈 ML Analytics
+                </a>
+            </nav>
+
+            <button class="logout-btn" id="logoutBtn">🚪 Logout</button>
+        </aside>
+
+        <!-- Register area -->
+        <main class="main-content">
+            <div class="top-bar">
+                <h1>Teacher Dashboard</h1>
+                <div class="top-bar-info" id="currentDate"></div>
+            </div>
+
+            <!-- Two register sections -->
+            <div class="section-container">
+
+                <!-- CLASS TEACHER SECTION -->
+                <div class="dashboard-section" id="ctSection">
+                    <div class="section-header">
+                        <h2>🏫 Class Teacher</h2>
+                        <span class="section-badge badge-ct">Full access</span>
+                    </div>
+                    <div id="ctContent">
+                        <div class="no-assignment-notice">
+                            <h3>📋 No CT assignment</h3>
+                            <p>You are not assigned as Class Teacher of any class yet.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUBJECT TEACHER SECTION -->
+                <div class="dashboard-section" id="stSection">
+                    <div class="section-header">
+                        <h2>📖 Subject Teacher</h2>
+                        <span class="section-badge badge-st">View only</span>
+                    </div>
+                    <div id="stContent">
+                        <div class="no-assignment-notice">
+                            <h3>📋 No ST assignment</h3>
+                            <p>You are not assigned as Subject Teacher of any class yet.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script src="teacher-dashboard.js"></script>
+</body>
+</html>

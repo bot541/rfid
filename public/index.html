@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in · Campus Register</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:ital,wght@0,600;0,700;1,600&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="login-page">
+
+        <!-- Chalkboard panel with the RFID tap -->
+        <section class="login-board" aria-label="About this system">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="rgba(242,246,241,0.85)" stroke-width="1.4">
+                        <rect x="2.5" y="6" width="19" height="12" rx="1.5"/>
+                        <circle cx="6.5" cy="12" r="1.2" fill="rgba(242,246,241,0.85)" stroke="none"/>
+                        <path d="M9 12h8M9 15h5"/>
+                    </svg>
+                </span>
+                <div>
+                    <h1>Campus Register</h1>
+                    <p>RFID Attendance System</p>
+                </div>
+            </div>
+
+            <div class="scan">
+                <p class="scan-copy">One tap per student.<br><em>The register keeps itself.</em></p>
+                <div class="scan-stage" aria-hidden="true">
+                    <div class="reader"></div>
+                    <span class="reader-dot"></span>
+                    <div class="rfid-card">
+                        <span class="card-chip"></span>
+                        <span class="card-line"></span>
+                        <span class="card-line short"></span>
+                        <span class="card-id">ID 00A4 2C 91</span>
+                    </div>
+                    <span class="scan-line"></span>
+                </div>
+            </div>
+
+            <p class="board-note">Attendance, marks and reports in one ruled register — college office ready.</p>
+        </section>
+
+        <!-- Paper panel with the sign-in form -->
+        <section class="login-panel">
+            <div class="login-card">
+                <div class="error-message" id="errorMessage"></div>
+                <div class="success-message" id="successMessage"></div>
+
+                <h2 class="login-title">Sign in to your register</h2>
+                <p class="login-sub">Use the staff account you were given by the office.</p>
+
+                <form class="login-form" id="loginForm">
+                    <div class="field">
+                        <label for="username">Username</label>
+                        <input type="text" id="username" name="username" required autocomplete="username" placeholder="jane.doe">
+                    </div>
+                    <div class="field">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" name="password" required autocomplete="current-password" placeholder="Your password">
+                    </div>
+                    <button type="submit" class="login-btn" id="loginBtn">Sign in</button>
+                </form>
+
+                <div class="access-box">
+                    <strong>Who can use this register</strong>
+                    <ul>
+                        <li><strong>Admin</strong> — runs the whole system</li>
+                        <li><strong>Teachers</strong> — class &amp; subject register, marks, reports</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        const loginForm = document.getElementById('loginForm');
+        const loginBtn = document.getElementById('loginBtn');
+        const errorMessage = document.getElementById('errorMessage');
+        const successMessage = document.getElementById('successMessage');
+
+        // Already signed in — the session lives in an httpOnly cookie the server checks
+        const existingUser = (() => {
+            try { return JSON.parse(localStorage.getItem('user') || '{}'); }
+            catch (e) { return {}; }
+        })();
+
+        if (existingUser.id) {
+            if (existingUser.role === 'admin') {
+                window.location.href = '/admin-dashboard.html';
+            } else {
+                window.location.href = '/teacher-dashboard.html';
+            }
+        }
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            errorMessage.style.display = 'none';
+            successMessage.style.display = 'none';
+
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'Signing in…';
+
+            try {
+                const response = await fetch('/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // Session is stored in httpOnly cookie; only non-sensitive info in localStorage
+                    localStorage.setItem('user', JSON.stringify(result.data.user));
+                    localStorage.setItem('assignments', JSON.stringify(result.data.assignments));
+
+                    successMessage.textContent = '✓ Signed in. Opening your register…';
+                    successMessage.style.display = 'block';
+
+                    setTimeout(() => {
+                        window.location.href = result.data.redirectTo;
+                    }, 500);
+
+                } else {
+                    errorMessage.textContent = '✗ ' + (result.message || 'Sign in failed');
+                    errorMessage.style.display = 'block';
+
+                    loginBtn.disabled = false;
+                    loginBtn.textContent = 'Sign in';
+                }
+
+            } catch (error) {
+                console.error('Sign in error:', error);
+                errorMessage.textContent = '✗ Network error. Please try again.';
+                errorMessage.style.display = 'block';
+
+                loginBtn.disabled = false;
+                loginBtn.textContent = 'Sign in';
+            }
+        });
+
+        document.getElementById('username').focus();
+    </script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML Analytics · Campus Register</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:ital,wght@0,600;0,700;1,600&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="dashboard">
+
+    <!-- Chalkboard sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h2>🎓 Campus Register</h2>
+            <p id="userName">Loading…</p>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav">
+            <p style="padding:15px;color:var(--chalk-3);font-size:13px;">Loading…</p>
+        </nav>
+        <button class="logout-btn" id="logoutBtn">🚪 Logout</button>
+    </aside>
+
+    <!-- Register area -->
+    <main class="main-content">
+        <div class="top-bar">
+            <h1>ML Analytics</h1>
+            <div class="top-bar-info" id="currentDate"></div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+            <div style="font-size:13px;color:var(--ink-2);">Correlation · regression · risk · AI predictions</div>
+            <div style="display:flex;gap:8px;align-items:center;">
+                <select id="classFilter" style="font-size:13px;padding:7px 10px;border:1px solid var(--rule-2);border-radius:6px;background:var(--card);color:var(--ink);">
+                    <option value="All">All classes</option>
+                </select>
+                <button onclick="loadAnalytics()" class="btn-secondary btn-sm">🔄 Refresh</button>
+            </div>
+        </div>
+
+        <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchTab('overview',this)">Overview</button>
+            <button class="tab-btn" onclick="switchTab('scatter',this)">Correlation</button>
+            <button class="tab-btn" onclick="switchTab('risk',this)">At-risk</button>
+            <button class="tab-btn" onclick="switchTab('predict',this)">Predictor</button>
+            <button class="tab-btn" onclick="switchTab('ai',this)">AI insight</button>
+        </div>
+
+        <!-- OVERVIEW -->
+        <div class="tab-pane active" id="tab-overview">
+            <div class="metric-row" id="overviewMetrics"><div class="loading-msg">Loading…</div></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;" id="overviewCharts"></div>
+            <div class="chart-card" id="studentTableWrap"></div>
+            <div class="import-box">Import grades from the school portal. One line per student: <code>rollNumber,midterm,final,grade</code> · e.g. <code>101,88,91,A</code></div>
+            <div class="import-row">
+                <textarea id="importCsv" placeholder="101,88,91,A&#10;102,51,48,D&#10;103,72,75,B"></textarea>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                    <button onclick="doImport()" class="btn-blue btn-sm" style="white-space:nowrap;">Import grades</button>
+                    <div id="importMsg" style="font-size:11px;color:var(--green);"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CORRELATION -->
+        <div class="tab-pane" id="tab-scatter">
+            <div class="metric-row" id="corrMetrics"></div>
+            <div class="chart-card">
+                <h3>Attendance vs academic score</h3>
+                <div class="sub">Each dot is one student · the red line is the regression fit</div>
+                <div class="scatter-wrap"><canvas id="scatterChart"></canvas></div>
+                <div id="corrFormula" style="margin-top:10px;background:var(--card-2);border:1px solid var(--rule);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--ink-2);line-height:1.7;"></div>
+            </div>
+        </div>
+
+        <!-- AT-RISK -->
+        <div class="tab-pane" id="tab-risk">
+            <div class="metric-row" id="riskMetrics"></div>
+            <div id="riskList"></div>
+        </div>
+
+        <!-- PREDICTOR -->
+        <div class="tab-pane" id="tab-predict">
+            <div class="chart-card">
+                <h3>Score predictor — drag to simulate attendance</h3>
+                <div class="predict-slider" style="margin-top:14px;">
+                    <label>Attendance</label>
+                    <input type="range" min="10" max="100" step="1" value="75" id="predSlider" oninput="updatePredictor()">
+                    <span class="val" id="predVal">75%</span>
+                </div>
+                <div class="predict-boxes" id="predictBoxes"></div>
+                <div class="line-wrap"><canvas id="predChart"></canvas></div>
+            </div>
+            <div class="chart-card">
+                <h3>Model details</h3>
+                <div class="model-grid" id="modelDetails"></div>
+            </div>
+        </div>
+
+        <!-- AI INSIGHT -->
+        <div class="tab-pane" id="tab-ai">
+            <div class="ai-section">
+                <h3>AI-powered analysis</h3>
+                <div class="desc">Uses <strong>Google Gemini</strong> — sends the current class snapshot and returns pattern analysis and intervention recommendations.</div>
+                <div class="metric-row" id="aiSummaryMetrics"></div>
+                <button class="ai-run-btn" id="aiBtn" onclick="runAI()">Run AI analysis ↗</button>
+            </div>
+            <div id="aiOutput"></div>
+        </div>
+    </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+
+<script>
+// ── Auth read ────────────────────────────────────────────────────────────────
+const _user    = (() => { try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch (e) { return {}; } })();
+
+document.getElementById('userName').textContent    = _user.name || 'User';
+document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-IN', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+});
+
+// ── Sidebar by role ───────────────────────────────────────────────────────────
+(function buildSidebar() {
+    const nav = document.getElementById('sidebarNav');
+
+    function sep() { return '<div class="nav-sep"></div>'; }
+    function label(t) { return `<div class="nav-section-label">${t}</div>`; }
+
+    if (_user.role === 'admin') {
+        nav.innerHTML = `
+            <a href="/admin-dashboard.html" class="nav-item" data-section="teachers">👥 Manage teachers</a>
+            <a href="/admin-dashboard.html" class="nav-item" data-section="assignments">📚 Class assignments</a>
+            <a href="/admin-dashboard.html" class="nav-item" data-section="students">👨‍🎓 Manage students</a>
+            <a href="/admin-dashboard.html" class="nav-item" data-section="attendance">📊 Attendance records</a>
+            ${sep()}
+            <a href="/analytics.html" class="nav-item nav-item-analytics">📈 ML Analytics</a>
+        `;
+    } else {
+        const assignments = (() => { try { return JSON.parse(localStorage.getItem('assignments') || '{"ct":[],"st":[]}'); } catch (e) { return { ct: [], st: [] }; } })();
+        const rows = [
+            ...(assignments.ct || []).map(a => `
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:5px 0;">
+                    <span style="color:rgba(242,246,241,0.9);font-size:13px;">• ${a.class_name}</span>
+                    <span style="background:var(--green);color:white;font-size:9px;padding:1px 7px;border-radius:9999px;">CT</span>
+                </div>`),
+            ...(assignments.st || []).map(a => `
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:5px 0;">
+                    <span style="color:rgba(242,246,241,0.9);font-size:13px;">• ${a.class_name}</span>
+                    <span style="background:var(--blue);color:white;font-size:9px;padding:1px 7px;border-radius:9999px;">ST</span>
+                </div>`)
+        ].join('');
+
+        nav.innerHTML = `
+            ${label('Your classes')}
+            <div style="padding:4px 20px 8px;">
+                ${rows || '<span style="color:rgba(242,246,241,0.4);font-size:12px;">No assignments yet</span>'}
+            </div>
+            ${sep()}
+            ${label('Navigation')}
+            <a href="/teacher-dashboard.html" class="nav-item">🏠 Dashboard</a>
+            <a href="/analytics.html" class="nav-item nav-item-analytics">📈 ML Analytics</a>
+        `;
+    }
+
+    // Deeplink: clicking admin tab links stores the target tab
+    nav.querySelectorAll('[data-section]').forEach(link => {
+        link.addEventListener('click', () => {
+            sessionStorage.setItem('adminTab', link.dataset.section);
+        });
+    });
+})();
+
+// ── Logout ────────────────────────────────────────────────────────────────────
+document.getElementById('logoutBtn').addEventListener('click', async () => {
+    await fetch('/auth/logout', { method: 'POST', credentials: 'include' });
+    localStorage.clear();
+    window.location.href = '/index.html';
+});
+</script>
+
+<script src="analytics.js"></script>
+</body>
+</html>
